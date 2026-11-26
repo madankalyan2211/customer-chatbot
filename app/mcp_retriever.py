@@ -113,7 +113,7 @@ class MCPRetriever:
 
         has_relevant = len(merged_chunks) > 0
         ambiguous = is_ambiguous_query(query)
-        prompt = self._build_mcp_prompt(query, contexts_by_facet, ambiguous, history)
+        prompt = self._build_mcp_prompt(query, contexts_by_facet, ambiguous, history, has_relevant)
 
         return MCPContextBundle(
             query=query,
@@ -130,45 +130,47 @@ class MCPRetriever:
         contexts_by_facet: Dict[str, List[RetrievedChunk]],
         is_ambiguous: bool,
         history: Optional[List[Dict[str, str]]] = None,
+        has_relevant_results: bool = True,
     ) -> str:
-        """Construct a Multi-Contextual Prompt across all supported devices and recent turns."""
-        sections = []
-        for facet, chunks in contexts_by_facet.items():
-            label = FACET_LABELS.get(facet, facet)
-            sections.append(f"### Context: {label}\n{format_docs(chunks)}")
-
-        ambiguity_note = (
-            "\nNote: The user's query is very brief/ambiguous; provide the closest verified answer "
-            "and ask which TechGear device or error code they mean."
-            if is_ambiguous
-            else ""
-        )
-
+        """Construct a hybrid RAG + general assistant prompt across retrieved contexts and recent turns."""
         history_block = ""
         if history:
             recent = history[-6:]
             formatted_turns = "\n".join(
-                f"{'Customer' if t.get('role') == 'user' else 'Assistant'}: {str(t.get('content', ''))[:400]}"
+                f"{'User' if t.get('role') == 'user' else 'Assistant'}: {str(t.get('content', ''))[:400]}"
                 for t in recent
                 if t.get("content")
             )
             if formatted_turns:
                 history_block = f"### Recent Conversation\n{formatted_turns}\n\n"
 
+        if not has_relevant_results:
+            return (
+                "You are a helpful, knowledgeable AI assistant and customer support chatbot.\n"
+                "No matching product manual or support document excerpts were needed for this message. "
+                "Answer the user's question clearly, accurately, and naturally using your general knowledge.\n\n"
+                f"{history_block}"
+                f"### User Question\n{query}\n\n"
+                "### Response\n"
+            )
+
+        sections = []
+        for facet, chunks in contexts_by_facet.items():
+            if chunks:
+                label = FACET_LABELS.get(facet, facet)
+                sections.append(f"### Context: {label}\n{format_docs(chunks)}")
+
         context_block = "\n\n".join(sections)
         return (
-            "You are a helpful TechGear Customer Support assistant supporting all TechGear devices "
-            "(including Model X Printer, AirMesh AX3000 Router, NovaBook 14 Pro Laptop, "
-            "CamGuard Pro Camera, and any uploaded product manuals).\n"
-            "Synthesize an accurate, step-by-step response tailored to the specific device the customer "
-            "is asking about using ONLY the retrieved multi-contextual knowledge base sections below. "
-            "If the customer has not specified which device they own and multiple devices apply, "
-            "briefly ask which device they are using or summarize by device clearly. "
-            "Cite the document source names in brackets (e.g., [product_manual.txt], [warranty_info.md]). "
-            "If the contexts do not contain the answer, clearly state what is missing without guessing."
-            f"{ambiguity_note}\n\n"
+            "You are a helpful, knowledgeable AI assistant with access to a TechGear & uploaded document knowledge base.\n"
+            "- If the user is asking about TechGear products, uploaded documents, troubleshooting, or warranties, "
+            "ground your answer in the retrieved knowledge base excerpts below and cite the document source names "
+            "in brackets (e.g., [product_manual.txt], [warranty_info.md]). Do not invent fake product specs or warranty numbers.\n"
+            "- If the user's message is a casual greeting (like 'hi' or 'thanks') or a general-knowledge question "
+            "unrelated to the retrieved documents, respond naturally and helpfully using your general knowledge "
+            "without forcing device-support instructions.\n\n"
             f"{history_block}"
             f"{context_block}\n\n"
-            f"### Customer Question\n{query}\n\n"
-            "### Grounded Support Response\n"
+            f"### User Question\n{query}\n\n"
+            "### Response\n"
         )

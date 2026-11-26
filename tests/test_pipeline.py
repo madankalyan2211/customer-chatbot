@@ -196,6 +196,30 @@ class TestRAGMCPPipeline(unittest.TestCase):
         self.assertIn("warranty_info.md", followup_res["sources"])
         self.assertIn("3 years", followup_res["answer"])
 
+    def test_general_question_calls_llm_when_no_kb_match(self) -> None:
+        from unittest.mock import patch
+        from app.llm_client import HybridLLMClient
+        from app.mcp_retriever import MCPContextBundle
+
+        gemini_settings = Settings(llm_provider="gemini", gemini_api_key="dummy-key")
+        client = HybridLLMClient(gemini_settings)
+        bundle = MCPContextBundle(
+            query="Who is Mahesh Babu?",
+            contexts_by_facet={},
+            all_chunks=[],
+            is_ambiguous=False,
+            has_relevant_results=False,
+            prompt="Answer naturally: Who is Mahesh Babu?",
+        )
+        with patch.object(
+            client,
+            "_stream_gemini",
+            return_value=iter([{"model": "gemini-flash-lite-latest"}, {"token": "Mahesh Babu is an Indian actor."}]),
+        ):
+            res = client.generate(bundle)
+        self.assertEqual(res["provider"], "gemini:gemini-flash-lite-latest")
+        self.assertIn("Indian actor", res["answer"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

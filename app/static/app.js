@@ -396,15 +396,7 @@
             `
             : "";
 
-        const lowConfidenceBox =
-          typeof msg.confidence === "number" && msg.confidence < 0.15
-            ? `
-              <div class="support-hint-box">
-                <span>Need help from a specialist with this question?</span>
-                <button class="btn-soft" type="button" data-action="open-human-handoff">Request Human Agent</button>
-              </div>
-            `
-            : "";
+        const lowConfidenceBox = "";
 
         const prevUser = idx > 0 && chat.messages[idx - 1].role === "user" ? chat.messages[idx - 1].content : "";
         const followups = idx === lastAssistantIdx && pendingChatId !== chat.id

@@ -88,15 +88,11 @@ class HybridLLMClient:
 
     def stream_generate(self, bundle: MCPContextBundle) -> Iterator[Dict[str, Any]]:
         """Yield incremental {'token': str} events followed by {'done': True, 'provider': str}."""
-        if not bundle.has_relevant_results:
-            fallback = (
-                "I could not find relevant details for that question in the current knowledge base "
-                "(Product Manual, Troubleshooting Guide, or Warranty Information). "
-                "Could you share your printer model, error code, or upload a relevant document?"
-            )
-            yield {"token": fallback}
-            yield {"done": True, "provider": "fallback_no_results"}
-            return
+        fallback_msg = (
+            "I could not find relevant details for that question in the current knowledge base "
+            "(Product Manual, Troubleshooting Guide, or Warranty Information). "
+            "Could you share your device model, error code, or upload a relevant document?"
+        )
 
         for provider in self._resolve_provider_order():
             emitted_any = False
@@ -128,6 +124,10 @@ class HybridLLMClient:
                     return
 
                 if provider == "extractive":
+                    if not bundle.has_relevant_results:
+                        yield {"token": fallback_msg}
+                        yield {"done": True, "provider": "fallback_no_results"}
+                        return
                     answer = self._extractive_synthesize(bundle)
                     for chunk in re.findall(r"\S+\s*", answer):
                         yield {"token": chunk}
@@ -139,6 +139,11 @@ class HybridLLMClient:
                 if emitted_any:
                     yield {"done": True, "provider": f"{provider}:partial"}
                     return
+
+        if not bundle.has_relevant_results:
+            yield {"token": fallback_msg}
+            yield {"done": True, "provider": "fallback_no_results"}
+            return
 
         answer = self._extractive_synthesize(bundle)
         yield {"token": answer}
