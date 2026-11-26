@@ -285,3 +285,92 @@ class HybridLLMClient:
             parts.append(f"**{label}** ([{source}]):\n{bullet_block}")
 
         return "\n\n".join(parts)
+
+    def generate_followups(self, query: str, answer: str) -> List[str]:
+        """Generate up to 3 topic-specific follow-up questions for the current turn."""
+        cleaned_q = query.strip()
+        if not cleaned_q or cleaned_q.lower() in {"hi", "hello", "hey", "thanks", "thank you", "ok"}:
+            return []
+
+        prompt = (
+            "Given the conversation turn below, suggest 3 concise, natural follow-up questions "
+            "(maximum 60 characters each) strictly relevant to the exact topic discussed. "
+            "Do NOT mention unrelated products or devices. Return ONLY a JSON array of 3 strings.\n\n"
+            f"User: {cleaned_q[:300]}\n"
+            f"Assistant: {answer[:600]}"
+        )
+
+        if self.settings.gemini_api_key and self.settings.llm_provider in {"auto", "gemini"}:
+            for model in [self.settings.gemini_model, "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+                if not model:
+                    continue
+                try:
+                    url = (
+                        f"https://generativelanguage.googleapis.com/v1beta/models/"
+                        f"{model}:generateContent?key={self.settings.gemini_api_key}"
+                    )
+                    resp = _post_json(
+                        url,
+                        {
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 160},
+                        },
+                        timeout=7.0,
+                    )
+                    text = resp["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    parsed = self._parse_followup_json(text)
+                    if parsed:
+                        return parsed
+                except Exception:  # noqa: BLE001
+                    continue
+
+        if self.settings.openai_api_key and self.settings.llm_provider in {"auto", "openai"}:
+            try:
+                resp = _post_json(
+                    "https://api.openai.com/v1/chat/completions",
+                    {
+                        "model": self.settings.openai_model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.4,
+                        "max_tokens": 160,
+                    },
+                    headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
+                    timeout=7.0,
+                )
+                parsed = self._parse_followup_json(resp["choices"][0]["message"]["content"])
+                if parsed:
+                    return parsed
+            except Exception:  # noqa: BLE001
+                pass
+
+        return self._topic_fallback_followups(cleaned_q)
+
+    @staticmethod
+    def _parse_followup_json(raw_text: str) -> List[str]:
+        cleaned = re.sub(r"^```(?:json)?|```$", "", raw_text.strip(), flags=re.MULTILINE).strip()
+        try:
+            data = json.loads(cleaned)
+        except json.JSONDecodeError:
+            match = re.search(r"\[[\s\S]*\]", cleaned)
+            if not match:
+                return []
+            try:
+                data = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                return []
+        if not isinstance(data, list):
+            return []
+        return [str(item).strip() for item in data if str(item).strip()][:3]
+
+    @staticmethod
+    def _topic_fallback_followups(query: str) -> List[str]:
+        topic = re.sub(r"^(who is|what is|how do i|how to|tell me about|explain)\s+", "", query, flags=re.IGNORECASE).strip(" ?.!")
+        if not topic or len(topic) > 48:
+            return [
+                "Can you explain that in more detail?",
+                "What are the key takeaways?",
+            ]
+        return [
+            f"Tell me more about {topic}",
+            f"What are key details on {topic}?",
+        ]

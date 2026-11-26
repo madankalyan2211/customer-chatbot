@@ -13,21 +13,6 @@
     showFollowups: true,
   };
 
-  const FACET_FOLLOWUPS = {
-    product_manual: [
-      "How do I factory reset this device?",
-      "What are its power or connectivity requirements?",
-    ],
-    troubleshooting_guide: [
-      "What if the issue still persists after resetting?",
-      "Is this hardware issue covered under warranty?",
-    ],
-    warranty_info: [
-      "How do I file a warranty RMA claim?",
-      "What does TechGear Care+ cover for this device?",
-    ],
-  };
-
   const appEl = document.getElementById("app");
   const mobileBackdrop = document.getElementById("mobile-backdrop");
   const sidebarCollapseBtn = document.getElementById("sidebar-collapse-btn");
@@ -250,26 +235,32 @@
     chatViewportEl.scrollTo({ top: chatViewportEl.scrollHeight, behavior: "smooth" });
   }
 
-  function buildFollowupsForMessage(msg, userQuestion) {
+  function buildFollowupsForMessage(msg) {
     if (!settings.showFollowups || msg.isError) return [];
-    const suggestions = [];
-    const docTypes = new Set((msg.citations || []).map((c) => c.doc_type));
+    return Array.isArray(msg.followups) ? msg.followups : [];
+  }
 
-    docTypes.forEach((dt) => {
-      (FACET_FOLLOWUPS[dt] || []).forEach((q) => {
-        if (q.toLowerCase() !== String(userQuestion || "").toLowerCase() && !suggestions.includes(q)) {
-          suggestions.push(q);
-        }
+  async function fetchFollowupsForMessage(chat, botMsg, userQuestion) {
+    if (!settings.showFollowups || !botMsg || botMsg.isError || !botMsg.content) return;
+    try {
+      const res = await fetch("/followups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: userQuestion, answer: botMsg.content }),
       });
-    });
-
-    if (suggestions.length === 0) {
-      suggestions.push(
-        "How do I reset the AirMesh AX3000 router?",
-        "What is the warranty for NovaBook 14 Pro?"
-      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.followups) && data.followups.length) {
+        botMsg.followups = data.followups;
+        saveJson(STORAGE_KEYS.chats, chats);
+        if (getActiveChat() && getActiveChat().id === chat.id) {
+          renderThread();
+          scrollToBottom();
+        }
+      }
+    } catch (_) {
+      // Optional enhancement; ignore network errors quietly
     }
-    return suggestions.slice(0, 3);
   }
 
   function renderSidebar() {
@@ -400,7 +391,7 @@
 
         const prevUser = idx > 0 && chat.messages[idx - 1].role === "user" ? chat.messages[idx - 1].content : "";
         const followups = idx === lastAssistantIdx && pendingChatId !== chat.id
-          ? buildFollowupsForMessage(msg, prevUser)
+          ? buildFollowupsForMessage(msg)
           : [];
 
         const followupsHtml = followups.length
@@ -634,6 +625,7 @@
         botMsg.content = "No response returned.";
       }
       botMsg.isStreaming = false;
+      fetchFollowupsForMessage(chat, botMsg, text);
     } catch (err) {
       const idx = chat.messages.indexOf(botMsg);
       if (idx !== -1) chat.messages.splice(idx, 1);
@@ -707,6 +699,7 @@
         }
       );
       botMsg.isStreaming = false;
+      fetchFollowupsForMessage(chat, botMsg, prevUser.content);
       showToast("Response regenerated", "success");
     } catch (err) {
       const idx = chat.messages.indexOf(botMsg);

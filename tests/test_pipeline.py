@@ -220,6 +220,19 @@ class TestRAGMCPPipeline(unittest.TestCase):
         self.assertEqual(res["provider"], "gemini:gemini-flash-lite-latest")
         self.assertIn("Indian actor", res["answer"])
 
+    def test_topic_aware_followups_no_hardcoded_products(self) -> None:
+        from app.llm_client import HybridLLMClient
+
+        offline_client = HybridLLMClient(Settings(llm_provider="extractive"))
+        self.assertEqual(offline_client.generate_followups("hi", "Hello!"), [])
+
+        followups = offline_client.generate_followups("Who is Mahesh Babu?", "Mahesh Babu is an Indian actor.")
+        self.assertTrue(len(followups) >= 2)
+        joined = " ".join(followups).lower()
+        self.assertIn("mahesh babu", joined)
+        self.assertNotIn("novabook", joined)
+        self.assertNotIn("airmesh", joined)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

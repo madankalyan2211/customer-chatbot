@@ -82,3 +82,16 @@ class UploadDocumentResponse(BaseModel):
     filename: str
     chunks_added: int
     total_chunks: int
+
+
+class FollowupRequest(BaseModel):
+    """Payload to generate topic-relevant follow-up questions."""
+
+    query: str = Field(..., min_length=1)
+    answer: str = Field(..., min_length=1)
+
+
+class FollowupResponse(BaseModel):
+    """Topic-specific follow-up question suggestions."""
+
+    followups: List[str] = Field(default_factory=list)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
@@ -16,6 +17,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.pipeline import RAGPipeline
 from app.schemas import (
+    FollowupRequest,
+    FollowupResponse,
     HealthResponse,
     IngestRequest,
     IngestResponse,
@@ -186,3 +189,17 @@ async def upload_document(
             status_code=500,
             detail="Internal server error during document upload.",
         ) from exc
+
+
+@app.post("/followups", response_model=FollowupResponse, tags=["RAG"])
+async def suggest_followups(
+    request: FollowupRequest,
+    rag_pipeline: RAGPipeline = Depends(get_rag_pipeline),
+) -> FollowupResponse:
+    """Generate topic-relevant follow-up questions based on the current conversation turn."""
+    followups = await asyncio.to_thread(
+        rag_pipeline.llm.generate_followups,
+        request.query,
+        request.answer,
+    )
+    return FollowupResponse(followups=followups)
