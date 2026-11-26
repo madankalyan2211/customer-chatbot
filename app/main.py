@@ -89,6 +89,7 @@ async def health_check(
         vector_backend=rag_pipeline.vector_store.backend_name,
         llm_provider=s.llm_provider,
         active_llm=active_llm,
+        last_llm_error=rag_pipeline.llm.last_error,
     )
 
 

@@ -51,6 +51,7 @@ class HealthResponse(BaseModel):
     vector_backend: str
     llm_provider: str
     active_llm: str = "extractive_offline"
+    last_llm_error: Optional[str] = None
 
 
 class IngestRequest(BaseModel):

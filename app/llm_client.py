@@ -73,6 +73,7 @@ class HybridLLMClient:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.last_error: Optional[str] = None
 
     def generate(self, bundle: MCPContextBundle) -> Dict[str, str]:
         """Return {'answer': ..., 'provider': ...} for the given MCP context bundle."""
@@ -122,6 +123,7 @@ class HybridLLMClient:
                         if "token" in event:
                             emitted_any = True
                             yield {"token": event["token"]}
+                    self.last_error = None
                     yield {"done": True, "provider": f"gemini:{used_model}"}
                     return
 
@@ -236,9 +238,22 @@ class HybridLLMClient:
                                 yield {"token": text}
                     if emitted:
                         return
+            except urllib.error.HTTPError as exc:
+                detail = ""
+                try:
+                    detail = exc.read().decode("utf-8", errors="ignore")[:240]
+                except Exception:  # noqa: BLE001
+                    pass
+                self.last_error = f"gemini:{model} HTTP {exc.code} {detail}".strip()
+                last_exc = RuntimeError(self.last_error)
+                logger.warning("Gemini model '%s' failed (%s); trying fallback model.", model, self.last_error)
+                if emitted:
+                    return
             except Exception as exc:  # noqa: BLE001
+                safe_msg = re.sub(r"key=[^&\s'\"]+", "key=***", str(exc))
+                self.last_error = f"gemini:{model} {type(exc).__name__}: {safe_msg}"
                 last_exc = exc
-                logger.warning("Gemini model '%s' failed (%s); trying fallback model.", model, exc)
+                logger.warning("Gemini model '%s' failed (%s); trying fallback model.", model, self.last_error)
                 if emitted:
                     return
         if last_exc is not None:

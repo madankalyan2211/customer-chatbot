@@ -860,7 +860,8 @@
             const res = await fetch("/health");
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const h = await res.json();
-            healthInfo.textContent = `Online · ${h.indexed_chunks} chunks · ${h.vector_backend} · ${h.active_llm || h.llm_provider}`;
+            const errSuffix = h.last_llm_error ? ` · Err: ${h.last_llm_error}` : "";
+            healthInfo.textContent = `Online · ${h.indexed_chunks} chunks · ${h.vector_backend} · ${h.active_llm || h.llm_provider}${errSuffix}`;
           } catch (err) {
             healthInfo.textContent = `Offline (${err.message})`;
           }
