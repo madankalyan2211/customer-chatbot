@@ -1,0 +1,18 @@
+services:
+  rag-mcp-api:
+    build: .
+    container_name: rag-mcp-support-api
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=auto
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - OLLAMA_MODEL=mistral
+      - CHROMA_DB_PATH=/app/chroma_db
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+      - chroma_data:/app/chroma_db
+
+volumes:
+  chroma_data:

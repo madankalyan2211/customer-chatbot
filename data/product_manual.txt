@@ -1,0 +1,37 @@
+# TechGear Multi-Device Product Manuals
+
+---
+
+## Device 1: TechGear Model X Smart Wireless Printer
+- **Category:** Wireless Laser Multifunction Printer
+- **Specs:** Up to 32 ppm, automatic duplex, dual-band Wi-Fi (2.4 GHz / 5 GHz), USB-C, Apple AirPrint, 250-sheet tray.
+- **Compatible Toner:** **TG-X100 Standard** (1,500 pages) or **TG-X100XL High-Yield** (3,200 pages).
+- **Initial Wi-Fi Setup:** Press and hold **Wi-Fi Direct / Network** for 3 seconds until blue LED blinks, connect to `TechGear-Setup-X` (`http://192.168.4.1`) or the TechGear SmartPrint app, and select your SSID.
+- **Soft Reset (Network Only):** Power on, then hold **Wi-Fi** + **Cancel (X)** for 5 seconds until Wi-Fi flashes amber 3 times.
+- **Full Factory Reset:** With printer idle (solid white LED), hold **Power** + **Cancel (X)** for 10 seconds until all LEDs blink rapidly, then wait 45 seconds to reboot.
+
+---
+
+## Device 2: TechGear AirMesh AX3000 Wi-Fi 6 Router
+- **Category:** Dual-Band Wi-Fi 6 Mesh Router
+- **Specs:** AX3000 (2402 Mbps on 5 GHz + 574 Mbps on 2.4 GHz), 1× 2.5G WAN port, 3× Gigabit LAN ports, WPA3 encryption, supports up to 4 AirMesh satellite nodes.
+- **Initial Setup:** Connect modem to the blue **2.5G WAN** port, power on until the top ring LED turns pulsing white, then open `http://192.168.8.1` or the TechGear HomeNet app to set your SSID and admin password.
+- **Adding a Mesh Node:** Place the satellite AirMesh node within 8 meters of the primary router and press the **Sync** button on both units within 30 seconds.
+- **Factory Reset:** While powered on, insert a paperclip into the rear **RESET** pinhole and hold for **8 seconds** until the status ring flashes red and reboots (takes ~90 seconds). Default login resets to the label on the bottom plate.
+
+---
+
+## Device 3: TechGear NovaBook 14 Pro Laptop
+- **Category:** 14-inch Ultrabook & USB-C Workstation
+- **Specs:** 14" 2.8K 120Hz OLED display, 16 GB / 32 GB LPDDR5X RAM, 1 TB NVMe SSD, 2× Thunderbolt 4 / USB4 ports (supports 100W USB-C Power Delivery), Wi-Fi 6E, 68Wh battery.
+- **Charging & Dock Compatibility:** Charge with any 65W–100W USB-C PD 3.0 charger on either left-side Thunderbolt 4 port. Supports dual 4K 60Hz external displays over a single USB4 dock.
+- **Embedded Controller (EC) / Power Reset:** Shut down completely, unplug charger and peripherals, then press and hold the **Power** button for **15 seconds**. Reconnect the 100W charger and power on normally.
+- **BIOS Recovery:** Hold **F2** during startup to enter TechGear UEFI Setup, or hold **Fn + R** on power-on to trigger BIOS rollback.
+
+---
+
+## Device 4: TechGear CamGuard Pro Indoor Smart Camera
+- **Category:** 2K QHD Indoor Security Camera
+- **Specs:** 2560×1440 resolution, 130° wide field of view, 940nm infrared night vision (up to 10m), two-way audio, microSD slot (up to 256 GB), 2.4 GHz Wi-Fi, USB-C power adapter (5V/2A).
+- **Initial Pairing:** Plug in the USB-C power cable until the status LED blinks green, open the TechGear HomeNet app, tap **+ Add Device**, and scan the QR code on the camera base.
+- **Factory Reset:** Hold the **Setup / Reset** button under the camera tilt head for **6 seconds** until you hear *"Resetting to factory defaults"* and the chime plays.

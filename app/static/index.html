@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechGear Support — AI Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <div id="mobile-backdrop" class="mobile-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- Compact Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Conversations Sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand-row">
+          <div class="brand">
+            <span class="brand-logo" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="2" width="20" height="20" rx="6" fill="#4F46E5"/>
+                <path d="M7.5 10.25C7.5 9.01 8.51 8 9.75 8H14.25C15.49 8 16.5 9.01 16.5 10.25V12.75C16.5 13.99 15.49 15 14.25 15H11.4L8.6 17V15C7.98 14.78 7.5 13.85 7.5 12.75V10.25Z" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <div class="brand-copy">
+              <span class="brand-name">TechGear AI</span>
+              <span class="brand-sub">Support Assistant</span>
+            </div>
+          </div>
+
+          <button
+            id="sidebar-collapse-btn"
+            class="icon-btn"
+            type="button"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+              <path d="M9 3v18"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="new-chat-btn" class="new-chat-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>New Chat</span>
+        </button>
+
+        <div class="sidebar-search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="history-search"
+            class="sidebar-search"
+            type="search"
+            placeholder="Search conversations..."
+            aria-label="Search conversations"
+          />
+        </div>
+      </div>
+
+      <div id="history-groups" class="history-groups" aria-label="Recent conversations"></div>
+
+      <div class="sidebar-footer">
+        <button id="settings-btn" class="sidebar-footer-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+
+        <div class="profile-row">
+          <span class="profile-avatar">MT</span>
+          <div class="profile-info">
+            <span class="profile-name">Madan T.</span>
+            <span class="profile-meta">TechGear Member</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Canvas -->
+    <main class="main-canvas">
+      <header class="chat-header">
+        <div class="header-left">
+          <button
+            id="sidebar-open-btn"
+            class="icon-btn sidebar-open-btn"
+            type="button"
+            title="Open sidebar"
+            aria-label="Open sidebar"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+              <path d="M9 3v18"/>
+            </svg>
+          </button>
+          <span id="header-title" class="header-title">New conversation</span>
+          <span id="conv-status-pill" class="status-pill hidden"></span>
+        </div>
+
+        <div class="header-right">
+          <button id="human-support-btn" class="header-action-btn" type="button" title="Request a human support agent">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+            <span>Human Support</span>
+          </button>
+          <button id="header-new-chat-btn" class="icon-btn mobile-only" type="button" title="New Chat" aria-label="New Chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="chat-viewport" class="chat-viewport">
+        <!-- Welcome State -->
+        <section id="welcome-view" class="welcome-view">
+          <div class="welcome-container">
+            <div class="welcome-mark" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="2" width="20" height="20" rx="6" fill="#EEF2FF"/>
+                <path d="M7.5 10.25C7.5 9.01 8.51 8 9.75 8H14.25C15.49 8 16.5 9.01 16.5 10.25V12.75C16.5 13.99 15.49 15 14.25 15H11.4L8.6 17V15C7.98 14.78 7.5 13.85 7.5 12.75V10.25Z" fill="#4F46E5"/>
+              </svg>
+            </div>
+            <h1 class="welcome-title">Hello! How can I help you today?</h1>
+            <p class="welcome-subtitle">Your intelligent support assistant, ready whenever you need it.</p>
+
+            <div class="suggestions-grid">
+              <button class="suggestion-card" type="button" data-prompt="Compare setup and specs for TechGear devices like the AirMesh AX3000 Router, NovaBook 14 Pro, CamGuard Pro, or Model X Printer.">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                    <line x1="12" y1="22.08" x2="12" y2="12"/>
+                  </svg>
+                </span>
+                <span class="suggestion-body">
+                  <span class="suggestion-title">Get product information</span>
+                  <span class="suggestion-desc">Printers, routers, laptops &amp; cameras</span>
+                </span>
+              </button>
+
+              <button class="suggestion-card" type="button" data-prompt="My NovaBook 14 Pro is not charging over USB-C and my AirMesh router has a red LED. How do I troubleshoot them?">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                  </svg>
+                </span>
+                <span class="suggestion-body">
+                  <span class="suggestion-title">Troubleshoot an issue</span>
+                  <span class="suggestion-desc">Charging, Wi-Fi, error codes &amp; resets</span>
+                </span>
+              </button>
+
+              <button class="suggestion-card" type="button" data-prompt="What warranty coverage and TechGear Care+ plans are included for NovaBook, AirMesh Router, CamGuard Pro, and Model X Printer?">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                </span>
+                <span class="suggestion-body">
+                  <span class="suggestion-title">Understand pricing and plans</span>
+                  <span class="suggestion-desc">Device warranties &amp; Care+ plans</span>
+                </span>
+              </button>
+
+              <button class="suggestion-card" type="button" data-action="human-handoff">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </span>
+                <span class="suggestion-body">
+                  <span class="suggestion-title">Talk to customer support</span>
+                  <span class="suggestion-desc">RMA claims &amp; human agent handoff</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conversation Thread -->
+        <section id="thread-view" class="thread-view hidden" aria-live="polite"></section>
+      </div>
+
+      <!-- Fixed Bottom Composer -->
+      <footer class="composer-shell">
+        <form id="composer-form" class="composer-card">
+          <input
+            id="upload-file-input"
+            type="file"
+            accept=".txt,.md,.pdf"
+            class="hidden"
+            aria-label="Upload knowledge document"
+          />
+          <button
+            id="upload-btn"
+            class="attach-button"
+            type="button"
+            title="Upload .txt, .md, or .pdf to Knowledge Base"
+            aria-label="Upload knowledge document"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </button>
+          <textarea
+            id="composer-input"
+            class="composer-textarea"
+            rows="1"
+            placeholder="Ask anything..."
+            aria-label="Ask anything"
+          ></textarea>
+          <button
+            id="send-btn"
+            class="send-button"
+            type="submit"
+            disabled
+            aria-label="Send message"
+            title="Send message"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5"/>
+              <path d="m5 12 7-7 7 7"/>
+            </svg>
+          </button>
+        </form>
+        <p class="composer-disclaimer">AI responses may not always be accurate.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Reusable Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-panel" class="modal-panel"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

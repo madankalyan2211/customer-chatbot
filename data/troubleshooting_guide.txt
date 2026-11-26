@@ -1,0 +1,35 @@
+# TechGear Multi-Device Troubleshooting Guide
+
+---
+
+## Model X Smart Wireless Printer — Troubleshooting
+- **Printer Offline / Dropping Wi-Fi:** Verify Wi-Fi LED is solid blue. Move within 10m of router or use 2.4 GHz for better wall penetration. Assign a static DHCP IP in your router, or perform a **Soft Network Reset** (hold Wi-Fi + Cancel for 5 seconds).
+- **Error E01 (Paper Jam — Rear Duplex Unit):** Power off, open rear access panel, pull paper gently in paper-travel direction, and close firmly.
+- **Error E04 (Toner Cartridge Not Recognized):** Wipe the TG-X100 gold chip contacts with a dry microfiber cloth and re-seat until it clicks. Third-party chips can trigger E04.
+- **Error E09 (Fuser Overheat / Thermal Fault):** Unplug power for 15 minutes to cool and keep 15 cm rear vent clearance. If E09 repeats on cold startup, file a warranty hardware claim.
+- **Error E12 (Firmware Interrupted):** Connect via USB-C and run the TechGear Firmware Recovery Utility.
+- **Vertical Streaks / Faded Prints:** Rock the toner cartridge gently side-to-side, disable "Toner Save Mode", and match the driver paper-weight setting for cardstock (>120 gsm).
+
+---
+
+## AirMesh AX3000 Wi-Fi 6 Router — Troubleshooting
+- **Red Ring LED (No Internet / WAN Link Down):** Check that the modem Ethernet cable is seated in the blue **2.5G WAN** port (not LAN 1–3). Power-cycle the modem for 60 seconds, then reboot the AirMesh router.
+- **Amber Flashing LED (Mesh Node Out of Range):** Move the satellite AirMesh node closer to the main router (within 8m line-of-sight) and press **Sync** again.
+- **Slow 5 GHz Speeds or Frequent Drops:** Log into `http://192.168.8.1` → *Wireless* → set 5 GHz channel width to `80 MHz` (avoid DFS channels 52–144 if radar interference occurs) and ensure WPA2/WPA3 Mixed mode is active for older IoT devices.
+- **Forgot Router Admin Password:** Hold the rear **RESET** pinhole for **8 seconds** while powered on to restore factory defaults.
+
+---
+
+## NovaBook 14 Pro Laptop — Troubleshooting
+- **Not Charging or Slow Charging Warning:** Ensure you are using a **65W or 100W USB-C PD** adapter connected to one of the left-side Thunderbolt 4 ports. Standard 18W–20W phone chargers will not charge NovaBook while awake. If charging still fails, perform an **EC Reset** (unplug all cables and hold Power for 15 seconds).
+- **External Monitor Not Detected Over USB-C:** Update Thunderbolt firmware in TechGear Control Center, test a certified USB4/Thunderbolt 4 cable, and press `Fn + F8` to cycle display projection modes.
+- **No Boot / Black Screen (3 Amber LED Blinks):** Indicates RAM/EC initialization fault. Hold Power for 15 seconds to reset the Embedded Controller. If 3 amber blinks persist, contact TechGear Support for warranty board service.
+- **Fan Noise Under Light Load:** Switch Power Profile in TechGear Control Center from *Performance* to *Balanced / Quiet* and ensure rear intake vents are unobstructed on a hard surface.
+
+---
+
+## CamGuard Pro Smart Camera — Troubleshooting
+- **Camera Offline / Fails Wi-Fi Pairing:** CamGuard Pro supports **2.4 GHz Wi-Fi only** (not 5 GHz). Ensure your phone is on a 2.4 GHz SSID during QR setup, and disable VPN while pairing.
+- **Solid Purple LED (Firmware Error) or Unresponsive:** Unplug USB-C for 10 seconds, plug back in, and hold **Setup / Reset** for **6 seconds** to factory reset.
+- **microSD Card Not Recording:** Format the microSD card (Class 10 / U3, up to 256 GB) as FAT32/exFAT inside the TechGear HomeNet app → *Camera Storage*.
+- **Glare in Night Vision:** Turn off *Status LED* in app settings and move the camera away from glass windows so 940nm IR LEDs do not reflect back into the lens.

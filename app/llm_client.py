@@ -1,0 +1,267 @@
+"""Hybrid LLM client supporting streaming and sync generation across Ollama, OpenAI, Gemini, and offline synthesis."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Dict, Iterator, List, Optional
+
+from app.config import Settings
+from app.mcp_retriever import FACET_LABELS, MCPContextBundle
+
+logger = logging.getLogger(__name__)
+
+
+def _post_json(
+    url: str,
+    payload: Dict[str, Any],
+    headers: Optional[Dict[str, str]] = None,
+    timeout: float = 15.0,
+) -> Dict[str, Any]:
+    """Perform a minimal JSON HTTP POST using standard library urllib."""
+    req_headers = {"Content-Type": "application/json"}
+    if headers:
+        req_headers.update(headers)
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _open_stream(
+    url: str,
+    payload: Dict[str, Any],
+    headers: Optional[Dict[str, str]] = None,
+    timeout: float = 30.0,
+):
+    """Open a streaming HTTP POST response using standard library urllib."""
+    req_headers = {"Content-Type": "application/json"}
+    if headers:
+        req_headers.update(headers)
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+    return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310
+
+
+def _extract_relevant_lines(query: str, text: str, max_lines: int = 8) -> List[str]:
+    """Select the most relevant section window from a chunk so multi-step instructions stay intact."""
+    query_terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    lines = [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("# ")]
+    if not lines:
+        return []
+
+    best_idx = 0
+    best_score = -1
+    for idx, line in enumerate(lines):
+        line_terms = set(re.findall(r"[a-z0-9]+", line.lower()))
+        overlap = len(query_terms & line_terms)
+        if overlap > best_score:
+            best_score = overlap
+            best_idx = idx
+
+    start = max(0, best_idx - 1) if best_score > 0 else 0
+    end = min(len(lines), start + max_lines)
+    return lines[start:end]
+
+
+class HybridLLMClient:
+    """Routes sync and streaming generation to Ollama, OpenAI, Gemini, or offline extractive synthesis."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def generate(self, bundle: MCPContextBundle) -> Dict[str, str]:
+        """Return {'answer': ..., 'provider': ...} for the given MCP context bundle."""
+        tokens: List[str] = []
+        provider = "extractive_offline"
+        for event in self.stream_generate(bundle):
+            if "token" in event:
+                tokens.append(event["token"])
+            if event.get("done"):
+                provider = str(event.get("provider", provider))
+        return {"answer": "".join(tokens).strip(), "provider": provider}
+
+    def stream_generate(self, bundle: MCPContextBundle) -> Iterator[Dict[str, Any]]:
+        """Yield incremental {'token': str} events followed by {'done': True, 'provider': str}."""
+        if not bundle.has_relevant_results:
+            fallback = (
+                "I could not find relevant details for that question in the current knowledge base "
+                "(Product Manual, Troubleshooting Guide, or Warranty Information). "
+                "Could you share your printer model, error code, or upload a relevant document?"
+            )
+            yield {"token": fallback}
+            yield {"done": True, "provider": "fallback_no_results"}
+            return
+
+        for provider in self._resolve_provider_order():
+            emitted_any = False
+            try:
+                if provider == "ollama":
+                    for tok in self._stream_ollama(bundle.prompt):
+                        emitted_any = True
+                        yield {"token": tok}
+                    yield {"done": True, "provider": f"ollama:{self.settings.ollama_model}"}
+                    return
+
+                if provider == "openai" and self.settings.openai_api_key:
+                    for tok in self._stream_openai(bundle.prompt):
+                        emitted_any = True
+                        yield {"token": tok}
+                    yield {"done": True, "provider": f"openai:{self.settings.openai_model}"}
+                    return
+
+                if provider == "gemini" and self.settings.gemini_api_key:
+                    used_model = self.settings.gemini_model
+                    for event in self._stream_gemini(bundle.prompt):
+                        if "model" in event:
+                            used_model = event["model"]
+                        if "token" in event:
+                            emitted_any = True
+                            yield {"token": event["token"]}
+                    yield {"done": True, "provider": f"gemini:{used_model}"}
+                    return
+
+                if provider == "extractive":
+                    answer = self._extractive_synthesize(bundle)
+                    for chunk in re.findall(r"\S+\s*", answer):
+                        yield {"token": chunk}
+                        time.sleep(0.008)
+                    yield {"done": True, "provider": "extractive_offline"}
+                    return
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("LLM provider '%s' stream failed (%s); falling back.", provider, exc)
+                if emitted_any:
+                    yield {"done": True, "provider": f"{provider}:partial"}
+                    return
+
+        answer = self._extractive_synthesize(bundle)
+        yield {"token": answer}
+        yield {"done": True, "provider": "extractive_offline"}
+
+    def _resolve_provider_order(self) -> List[str]:
+        pref = self.settings.llm_provider.lower()
+        if pref == "extractive":
+            return ["extractive"]
+        if pref in {"ollama", "openai", "gemini"}:
+            return [pref, "extractive"]
+        order: List[str] = []
+        if self.settings.openai_api_key:
+            order.append("openai")
+        if self.settings.gemini_api_key:
+            order.append("gemini")
+        order.extend(["ollama", "extractive"])
+        return order
+
+    def _stream_ollama(self, prompt: str) -> Iterator[str]:
+        url = f"{self.settings.ollama_base_url.rstrip('/')}/api/generate"
+        with _open_stream(
+            url,
+            {"model": self.settings.ollama_model, "prompt": prompt, "stream": True},
+            timeout=30.0,
+        ) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8").strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                token = obj.get("response", "")
+                if token:
+                    yield token
+                if obj.get("done"):
+                    break
+
+    def _stream_openai(self, prompt: str) -> Iterator[str]:
+        with _open_stream(
+            "https://api.openai.com/v1/chat/completions",
+            {
+                "model": self.settings.openai_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "stream": True,
+            },
+            headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
+            timeout=30.0,
+        ) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8").strip()
+                if not line.startswith("data: "):
+                    continue
+                payload = line[6:]
+                if payload == "[DONE]":
+                    break
+                obj = json.loads(payload)
+                delta = obj["choices"][0].get("delta", {})
+                token = delta.get("content", "")
+                if token:
+                    yield token
+
+    def _stream_gemini(self, prompt: str) -> Iterator[Dict[str, str]]:
+        candidates = []
+        for m in [self.settings.gemini_model, "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+            if m and m not in candidates:
+                candidates.append(m)
+
+        last_exc: Optional[Exception] = None
+        for model in candidates:
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model}:streamGenerateContent?alt=sse&key={self.settings.gemini_api_key}"
+            )
+            emitted = False
+            try:
+                with _open_stream(
+                    url,
+                    {"contents": [{"parts": [{"text": prompt}]}]},
+                    timeout=8.0,
+                ) as resp:
+                    for raw_line in resp:
+                        line = raw_line.decode("utf-8").strip()
+                        if not line.startswith("data: "):
+                            continue
+                        obj = json.loads(line[6:])
+                        cands = obj.get("candidates") or []
+                        if not cands:
+                            continue
+                        parts = cands[0].get("content", {}).get("parts") or []
+                        for part in parts:
+                            text = part.get("text", "")
+                            if text:
+                                if not emitted:
+                                    yield {"model": model}
+                                emitted = True
+                                yield {"token": text}
+                    if emitted:
+                        return
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                logger.warning("Gemini model '%s' failed (%s); trying fallback model.", model, exc)
+                if emitted:
+                    return
+        if last_exc is not None:
+            raise last_exc
+
+    @staticmethod
+    def _extractive_synthesize(bundle: MCPContextBundle) -> str:
+        """Synthesize a structured, cited response directly from retrieved MCP facets."""
+        parts: List[str] = []
+
+        if bundle.is_ambiguous:
+            parts.append(
+                "Your query is brief, so here is the closest information across our support documents "
+                "(let me know if you want details on a specific error code or procedure):"
+            )
+
+        for facet, chunks in bundle.contexts_by_facet.items():
+            if not chunks:
+                continue
+            label = FACET_LABELS.get(facet, facet)
+            source = chunks[0].metadata.get("source", "knowledge_base")
+            lines = _extract_relevant_lines(bundle.query, chunks[0].content, max_lines=8)
+            bullet_block = "\n".join(f"  {line}" if line.startswith("-") else f"  - {line}" for line in lines)
+            parts.append(f"**{label}** ([{source}]):\n{bullet_block}")
+
+        return "\n\n".join(parts)
