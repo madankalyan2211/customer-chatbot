@@ -69,13 +69,26 @@ async def serve_frontend() -> FileResponse:
 async def health_check(
     rag_pipeline: RAGPipeline = Depends(get_rag_pipeline),
 ) -> HealthResponse:
-    """Verify service health and report vector-store readiness."""
+    """Verify service health and report vector-store and LLM readiness."""
+    s = rag_pipeline.settings
+    if s.llm_provider == "extractive":
+        active_llm = "extractive_offline"
+    elif s.openai_api_key and s.llm_provider in {"auto", "openai"}:
+        active_llm = f"openai:{s.openai_model}"
+    elif s.gemini_api_key and s.llm_provider in {"auto", "gemini"}:
+        active_llm = f"gemini:{s.gemini_model}"
+    elif s.llm_provider == "ollama":
+        active_llm = f"ollama:{s.ollama_model}"
+    else:
+        active_llm = "no_cloud_key (extractive_offline fallback)"
+
     return HealthResponse(
         status="ok",
         indexed_chunks=rag_pipeline.vector_store.count(),
         doc_types=rag_pipeline.vector_store.list_doc_types(),
         vector_backend=rag_pipeline.vector_store.backend_name,
-        llm_provider=rag_pipeline.settings.llm_provider,
+        llm_provider=s.llm_provider,
+        active_llm=active_llm,
     )
 
 

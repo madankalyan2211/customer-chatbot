@@ -50,6 +50,7 @@ class HealthResponse(BaseModel):
     doc_types: List[str]
     vector_backend: str
     llm_provider: str
+    active_llm: str = "extractive_offline"
 
 
 class IngestRequest(BaseModel):

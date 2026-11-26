@@ -216,7 +216,7 @@ class HybridLLMClient:
                 with _open_stream(
                     url,
                     {"contents": [{"parts": [{"text": prompt}]}]},
-                    timeout=8.0,
+                    timeout=12.0,
                 ) as resp:
                     for raw_line in resp:
                         line = raw_line.decode("utf-8").strip()
