@@ -302,6 +302,12 @@ def create_vector_store(
             embedding_model=embedding_model,
             embedding_device=embedding_device,
         )
+    except ImportError as exc:
+        logger.warning(
+            "ChromaDB package not installed (%s); using LocalTFIDFVectorStore fallback.",
+            exc,
+        )
+        return LocalTFIDFVectorStore(persist_dir=persist_dir, collection_name=collection_name)
     except Exception as exc:  # noqa: BLE001
         if backend == "chroma":
             raise
